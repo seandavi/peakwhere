@@ -14,8 +14,8 @@ const NEEDED_TYPES = new Map([
   ["3utr", "three_prime_UTR"],
 ]);
 
-/** Attribute keys copied into `attrs`. */
-const KEPT_ATTRS = new Set(["gene_type", "transcript_type", "tag"]);
+/** Attribute keys used for the transcript filter, including Ensembl's aliases. */
+const KEPT_ATTRS = new Set(["gene_type", "transcript_type", "tag", "gene_biotype", "transcript_biotype", "biotype"]);
 
 /** Assembly names looked for in header comments (ADR-0013). */
 const ASSEMBLY = /\b(GRC[hm]\d+|mm\d+|hg\d+)\b/;
@@ -110,7 +110,7 @@ export async function* parseAnnotationLines(lines, { format = "auto" } = {}) {
       type,
       id: parsed.id,
       parents: parsed.parents,
-      attrs: parsed.attrs,
+      attrs: normaliseBiotypes(type, parsed.attrs),
     };
   }
 }
@@ -162,6 +162,26 @@ function gtfFeature(type, attributes) {
     return { id: transcriptId ?? null, parents: geneId === undefined ? [] : [geneId], attrs };
   }
   return { id: null, parents: transcriptId === undefined ? [] : [transcriptId], attrs };
+}
+
+/** Keep the canonical attrs contract, even for Ensembl-style annotations (issue #26). */
+function normaliseBiotypes(type, attrs) {
+  if ("gene_biotype" in attrs) {
+    attrs.gene_type ??= attrs.gene_biotype;
+    delete attrs.gene_biotype;
+  }
+  if ("transcript_biotype" in attrs) {
+    attrs.transcript_type ??= attrs.transcript_biotype;
+    delete attrs.transcript_biotype;
+  }
+  if ("biotype" in attrs) {
+    // Generic biotype is the least specific spelling. Do not override a named type.
+    if (attrs.gene_type === undefined && attrs.transcript_type === undefined) {
+      attrs[type === "gene" ? "gene_type" : "transcript_type"] = attrs.biotype;
+    }
+    delete attrs.biotype;
+  }
+  return attrs;
 }
 
 /** Percent-decode a GFF3 value; a malformed escape is kept as written. */

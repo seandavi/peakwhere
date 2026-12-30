@@ -173,6 +173,38 @@ test("GTF: repeated tag, unquoted values, and a semicolon inside quotes", async 
   assert.deepEqual(transcript.attrs, { tag: ["basic", "CCDS"] });
 });
 
+const ensemblLines = {
+  gff3: [
+    ["gene", "ID=g;gene_biotype=protein_coding", { gene_type: "protein_coding" }],
+    ["mRNA", "ID=t;Parent=g;biotype=protein%5Fcoding", { transcript_type: "protein_coding" }],
+    ["gene", "ID=g;biotype=lncRNA", { gene_type: "lncRNA" }],
+    ["exon", "Parent=t;gene_biotype=protein_coding;transcript_biotype=lncRNA", { gene_type: "protein_coding", transcript_type: "lncRNA" }],
+    ["mRNA", "ID=t;transcript_type=lncRNA;transcript_biotype=protein_coding;biotype=protein_coding", { transcript_type: "lncRNA" }],
+    ["mRNA", "ID=t;transcript_biotype=protein_coding;biotype=protein_coding;transcript_type=lncRNA", { transcript_type: "lncRNA" }],
+    ["mRNA", "ID=t;gene_type=lncRNA;gene_biotype=protein_coding;biotype=protein_coding", { gene_type: "lncRNA" }],
+  ],
+  gtf: [
+    ["gene", 'gene_id "g"; gene_biotype "protein_coding";', { gene_type: "protein_coding" }],
+    ["transcript", 'gene_id "g"; transcript_id "t"; transcript_biotype "protein_coding";', { transcript_type: "protein_coding" }],
+    ["gene", 'gene_id "g"; biotype lncRNA;', { gene_type: "lncRNA" }],
+    ["transcript", 'gene_id "g"; transcript_id "t"; biotype "lncRNA";', { transcript_type: "lncRNA" }],
+    ["exon", 'transcript_id "t"; gene_biotype "protein_coding"; transcript_biotype "lncRNA";', { gene_type: "protein_coding", transcript_type: "lncRNA" }],
+    ["transcript", 'transcript_id "t"; transcript_type "lncRNA"; transcript_biotype "protein_coding"; biotype "protein_coding";', { transcript_type: "lncRNA" }],
+    ["transcript", 'transcript_id "t"; transcript_biotype "protein_coding"; biotype "protein_coding"; transcript_type "lncRNA";', { transcript_type: "lncRNA" }],
+    ["transcript", 'transcript_id "t"; gene_type "lncRNA"; gene_biotype "protein_coding"; biotype "protein_coding";', { gene_type: "lncRNA" }],
+  ],
+};
+for (const [format, cases] of Object.entries(ensemblLines)) {
+  test(`${format}: Ensembl biotypes are normalised to canonical attribute names`, async () => {
+    for (const [type, attr, expected] of cases) {
+      const [feature] = await collect(parseAnnotationLines(
+        [["chr1", "x", type, 1, 10, ".", "+", ".", attr].join("\t")], { format },
+      ));
+      assert.deepEqual(feature.attrs, expected, attr);
+    }
+  });
+}
+
 test("only needed features are yielded", async () => {
   const gtf = [
     'chr1\tx\tstart_codon\t1\t3\t.\t+\t0\tgene_id "g"; transcript_id "t";',

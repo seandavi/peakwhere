@@ -60,8 +60,9 @@ rejected.
 - **Plain gzip only.** `bgzip` files get a clear error, not a partial result ([#24](../../issues/24)).
 - **GENCODE's GTF counts the stop codon as 3′ UTR; its GFF3 doesn't.** About 3 bp per
   coding transcript: the same data can differ very slightly between the two formats.
-- **The protein-coding filter reads GENCODE's attribute names.** On Ensembl files it says
-  it can't apply, rather than guessing ([#26](../../issues/26)).
+- **The protein-coding filter requires type attributes.** It recognises GENCODE
+  `transcript_type` / `gene_type` and Ensembl `transcript_biotype` / `gene_biotype` /
+  `biotype`. It reports when these are unavailable, rather than guessing.
 - **GTFs that reuse a `transcript_id` at several places** (UCSC's refGene export) get
   stretched transcripts ([#27](../../issues/27)).
 - **The 5% rule applies to small files too.** The hand-made test fixture, loaded into

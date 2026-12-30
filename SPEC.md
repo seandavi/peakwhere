@@ -170,6 +170,9 @@ raising an error.
     relies on.
   - **GTF** uses `transcript_id` on every line.
   - Both: `gene_type`, `transcript_type` and `tag`, for the transcript filter (Q4).
+    Ensembl `gene_biotype` and `transcript_biotype` are normalised to their matching
+    type keys when those are absent; generic `biotype` is a fallback when neither type
+    is present. The existing canonical attribute names take precedence over their aliases.
 
   GENCODE's GFF3 also copies `transcript_id` onto every line, so a parser keyed on
   `transcript_id` alone would pass every test on GENCODE and fail on any other GFF3.
