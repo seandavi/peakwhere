@@ -101,7 +101,7 @@ export class Analysis {
     if (annotation.stats?.proteinCodingFilter === "unavailable") {
       warnings.push(
         "The protein-coding filter wasn't applied: no transcript in the annotation has a " +
-          "transcript_type or gene_type, so every transcript was used.",
+          "transcript_type, gene_type or Ensembl biotype attribute, so every transcript was used.",
       );
     }
 

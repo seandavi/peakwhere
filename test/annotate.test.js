@@ -223,6 +223,35 @@ test("protein-coding filter falls back to gene_type, then to the children", asyn
   assert.equal(annotation.stats.proteinCodingFilter, "applied");
 });
 
+const ensemblAnnotations = {
+  gff3: [
+    gff3("gene", 101, 200, "+", "ID=gc;biotype=protein_coding"),
+    gff3("mRNA", 101, 200, "+", "ID=c;Parent=gc;biotype=protein_coding"),
+    gff3("exon", 101, 200, "+", "Parent=c"),
+    gff3("lnc_RNA", 301, 400, "-", "ID=nc;biotype=lncRNA"),
+    gff3("exon", 301, 400, "-", "Parent=nc"),
+  ],
+  gtf: [
+    gff3("gene", 101, 200, "+", 'gene_id "gc"; gene_biotype "protein_coding";'),
+    gff3("transcript", 101, 200, "+", 'gene_id "gc"; transcript_id "c"; transcript_biotype "protein_coding";'),
+    gff3("exon", 101, 200, "+", 'gene_id "gc"; transcript_id "c";'),
+    // Simulate an Ensembl GTF without a separate transcript line.
+    gff3("exon", 301, 400, "-", 'gene_id "gnc"; transcript_id "nc"; gene_biotype "lncRNA";'),
+  ],
+};
+for (const [format, lines] of Object.entries(ensemblAnnotations)) {
+  test(`${format}: protein-coding filter is applied to Ensembl-style annotations`, async () => {
+    const all = await fromLines(lines, { proteinCodingOnly: false }, format);
+    assert.equal(all.transcripts, 2, format);
+    const coding = await fromLines(lines, { proteinCodingOnly: true }, format);
+    assert.equal(coding.stats.proteinCodingFilter, "applied", format);
+    assert.equal(coding.stats.untypedTranscripts, 0, format);
+    assert.equal(coding.stats.transcriptsInFile, 2, format);
+    assert.equal(coding.transcripts, 1, format);
+    assert.deepEqual(coding.byChrom.get("chrF").transcript, [[100, 200]], format);
+  });
+}
+
 test("protein-coding filter with no type attributes anywhere keeps everything and says so", async () => {
   const lines = await fixtureLines("fixture.gff3");
   const bare = lines.map((l) => l.replace(/;(gene|transcript)_type=[^;]*/, ""));
